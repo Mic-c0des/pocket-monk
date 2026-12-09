@@ -125,7 +125,7 @@ struct DuelChallengeFlowView: View {
         VStack(alignment: .leading, spacing: PocketMonkSpacing.medium) {
             Text("Set your challenge window")
                 .font(.title2.bold())
-            Text("The clock starts when the demo opponent accepts.")
+            Text("The clock starts when your friend accepts.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
 
@@ -201,7 +201,7 @@ struct DuelChallengeFlowView: View {
                     )
                 }
             }
-            Text("Sending creates a pending local challenge. Simulate your friend’s response from the Duels screen.")
+            Text("Sending creates a pending challenge on your Duels screen.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
         }

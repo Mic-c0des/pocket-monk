@@ -78,18 +78,6 @@ private struct DashboardContentView: View {
     }
 }
 
-struct DashboardGreeting: View {
-    var body: some View {
-        VStack(alignment: .leading, spacing: PocketMonkSpacing.small) {
-            Text("Your practice")
-                .font(.largeTitle.bold())
-            Text("A little more calm, one day at a time.")
-                .font(.body)
-                .foregroundStyle(.secondary)
-        }
-    }
-}
-
 private struct DashboardLoadingView: View {
     var body: some View {
         ProgressView("Preparing your daily summary…")

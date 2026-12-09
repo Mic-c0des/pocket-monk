@@ -6,7 +6,7 @@ nonisolated enum ScreenTimeUsageStoreError: LocalizedError, Equatable, Sendable 
     var errorDescription: String? {
         switch self {
         case .storageUnavailable:
-            String(localized: "Shared screen-time storage is unavailable.")
+            String(localized: "Screen-time tracking storage isn’t set up for this build.")
         }
     }
 }
@@ -52,6 +52,12 @@ nonisolated struct ScreenTimeUsageStore: Sendable {
     }
 
     private func userDefaults() throws -> UserDefaults {
+        // Without the App Group entitlement, UserDefaults still hands back an object that silently
+        // reads nothing, which would look like "no usage recorded". Check the container instead.
+        if suiteName.hasPrefix("group."),
+           FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: suiteName) == nil {
+            throw ScreenTimeUsageStoreError.storageUnavailable
+        }
         guard let defaults = UserDefaults(suiteName: suiteName) else {
             throw ScreenTimeUsageStoreError.storageUnavailable
         }

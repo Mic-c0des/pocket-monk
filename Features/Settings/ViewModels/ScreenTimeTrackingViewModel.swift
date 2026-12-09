@@ -26,6 +26,11 @@ final class ScreenTimeTrackingViewModel: ObservableObject {
         do {
             selection = try selectionStore.loadSelection()
             isTracking = Self.hasTrackedItems(selection)
+            // Apps may have been chosen before monitoring could run (or iOS dropped it), so make sure
+            // the schedule is active whenever there is a selection.
+            if isTracking, !monitoring.isMonitoring {
+                try monitoring.startMonitoring(selection: selection)
+            }
             errorMessage = nil
         } catch {
             errorMessage = error.localizedDescription

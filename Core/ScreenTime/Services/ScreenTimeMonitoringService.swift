@@ -5,6 +5,7 @@ import Foundation
 /// Starts the daily Device Activity schedule whose threshold events feed the usage log.
 @MainActor
 protocol ScreenTimeMonitoring {
+    var isMonitoring: Bool { get }
     func startMonitoring(selection: FamilyActivitySelection) throws
     func stopMonitoring()
 }
@@ -14,6 +15,10 @@ struct DeviceActivityMonitoringService: ScreenTimeMonitoring {
     static let activityName = DeviceActivityName("pocketmonk.daily")
 
     private let center = DeviceActivityCenter()
+
+    var isMonitoring: Bool {
+        center.activities.contains(Self.activityName)
+    }
 
     func startMonitoring(selection: FamilyActivitySelection) throws {
         let schedule = DeviceActivitySchedule(

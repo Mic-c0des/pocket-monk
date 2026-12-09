@@ -64,7 +64,7 @@ struct DuelActiveCard: View {
                 title: "@\(duel.opponentUsername)",
                 subtitle: "Simulated score",
                 score: duel.opponentZenScoreAtStart.map(String.init) ?? "—",
-                accessibilityLabel: "Demo monk for \(duel.opponentUsername)"
+                accessibilityLabel: "Monk for \(duel.opponentUsername)"
             )
         }
     }

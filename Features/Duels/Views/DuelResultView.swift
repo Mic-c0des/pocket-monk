@@ -70,7 +70,7 @@ struct DuelResultView: View {
                                 .font(.caption.bold())
                                 .foregroundStyle(.secondary)
                             MonkIllustration(
-                                accessibilityLabel: "Demo monk for \(duel.opponentUsername)"
+                                accessibilityLabel: "Monk for \(duel.opponentUsername)"
                             )
                             .frame(width: 72, height: 72)
                         }
@@ -295,7 +295,7 @@ private struct DuelResultShareCard: View {
                 Text("VS")
                     .font(.caption.bold())
                     .foregroundStyle(.secondary)
-                MonkIllustration(accessibilityLabel: "Demo monk for \(opponentUsername)")
+                MonkIllustration(accessibilityLabel: "Monk for \(opponentUsername)")
                     .frame(width: 64, height: 64)
             }
             .frame(maxWidth: .infinity)

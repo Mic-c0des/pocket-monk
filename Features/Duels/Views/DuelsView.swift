@@ -52,7 +52,6 @@ struct DuelsView: View {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: PocketMonkSpacing.large) {
                         introduction
-                        demoNotice
                         pointBalance
                         feedbackMessage
                         if viewModel.friends.isEmpty {
@@ -133,25 +132,16 @@ struct DuelsView: View {
         }
     }
 
-    private var demoNotice: some View {
-        Label(
-            "Local demo — responses and scores are simulated.",
-            systemImage: "iphone"
-        )
-        .font(.subheadline)
-        .foregroundStyle(PocketMonkColors.plum.color(for: colorScheme))
-    }
-
     @ViewBuilder
     private var pointBalance: some View {
         if let pointBalance = viewModel.pointBalance {
             Label(
-                "Your demo balance: \(pointBalance) virtual points",
+                "Your balance: \(pointBalance) virtual points",
                 systemImage: "sparkles"
             )
             .font(.subheadline.weight(.medium))
             .foregroundStyle(PocketMonkColors.plum.color(for: colorScheme))
-            .accessibilityLabel("Your demo balance")
+            .accessibilityLabel("Your balance")
             .accessibilityValue("\(pointBalance) virtual points")
         } else {
             Label("Virtual point balance unavailable", systemImage: "exclamationmark.triangle")
@@ -402,12 +392,8 @@ private struct PendingDuelCard: View {
                 )
                 .foregroundStyle(PocketMonkColors.plum.color(for: colorScheme))
 
-                Text("Accept/Decline simulates your opponent’s response in this local demo.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-
                 HStack(spacing: PocketMonkSpacing.small) {
-                    Button("Simulate accept", systemImage: "checkmark", action: accept)
+                    Button("Accept", systemImage: "checkmark", action: accept)
                         .buttonStyle(.borderedProminent)
                         .tint(PocketMonkColors.jade.light.color)
                         .disabled(duel.status != .pending)

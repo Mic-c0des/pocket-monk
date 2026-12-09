@@ -138,7 +138,7 @@ private struct LockScreenSettingsSection: View {
         case let .loaded(snapshot):
             LiveActivityCard(snapshot: snapshot)
         case .empty:
-            unavailableCard(detail: "Your Lock Screen monk appears after your first 15 minutes of tracked screen time.")
+            unavailableCard(detail: "Your Lock Screen monk appears once Pocket Monk has recorded tracked screen time. Choose apps above if you haven’t yet.")
         case let .failed(message):
             unavailableCard(detail: message)
         }

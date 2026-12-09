@@ -102,7 +102,7 @@ final class DuelViewModel: ObservableObject {
                 userZenScore: currentZenScore,
                 now: .now
             )
-            return String(localized: "The demo duel is active.")
+            return String(localized: "The duel is active.")
         }
     }
 

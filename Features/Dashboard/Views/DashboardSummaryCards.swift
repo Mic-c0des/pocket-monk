@@ -4,6 +4,18 @@ import SwiftUI
 // Home's data cards. Shared with the Screen Time report extension, which draws the same
 // cards from real Device Activity data on a device.
 
+struct DashboardGreeting: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: PocketMonkSpacing.small) {
+            Text("Your practice")
+                .font(.largeTitle.bold())
+            Text("A little more calm, one day at a time.")
+                .font(.body)
+                .foregroundStyle(.secondary)
+        }
+    }
+}
+
 struct MonkMoodCard: View {
     @Environment(\.colorScheme) private var colorScheme
 
