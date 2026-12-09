@@ -34,22 +34,4 @@ enum AppTab: String, CaseIterable, Identifiable, Sendable {
         case .settings: .settingsViewed
         }
     }
-
-    var placeholderDescription: String {
-        switch self {
-        case .dashboard: String(localized: "Your monk and daily zen summary.")
-        case .friends: String(localized: "Add friends and keep each other accountable.")
-        case .duels: String(localized: "Create a friendly challenge and find your calm.")
-        case .settings: String(localized: "Your account and app preferences will appear here.")
-        }
-    }
-
-    var sectionTitle: String {
-        switch self {
-        case .dashboard: String(localized: "Your practice")
-        case .friends: String(localized: "Your circle")
-        case .duels: String(localized: "Friendly challenges")
-        case .settings: String(localized: "Pocket Monk")
-        }
-    }
 }

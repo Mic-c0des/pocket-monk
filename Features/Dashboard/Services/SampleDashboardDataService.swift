@@ -13,7 +13,7 @@ struct SampleDashboardDataService: DashboardDataProviding {
         }
 
         return DashboardData(
-            monk: Monk(name: "Milo"),
+            monk: Monk(name: Monk.defaultName),
             todayScreenTimeMinutes: minutesByDay[minutesByDay.count - 1],
             baselineAverageMinutes: 240,
             recentDays: recentDays,

@@ -61,7 +61,7 @@ private struct RootTabView: View {
                     } else if tab == .duels {
                         DuelsView(onFindFriends: { selectedTab = .friends })
                     } else {
-                        FeaturePlaceholderView(tab: tab)
+                        SettingsView()
                     }
                 }
                 .tabItem {
@@ -77,44 +77,6 @@ private struct RootTabView: View {
         .onChange(of: selectedTab, initial: true) { _, tab in
             analytics.track(tab.analyticsEvent)
         }
-    }
-}
-
-private struct FeaturePlaceholderView: View {
-    @Environment(\.colorScheme) private var colorScheme
-
-    let tab: AppTab
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: PocketMonkSpacing.large) {
-                PocketMonkStatusPill(title: "Foundation", color: PocketMonkColors.jade)
-
-                VStack(alignment: .leading, spacing: PocketMonkSpacing.small) {
-                    Text(tab.sectionTitle)
-                        .font(.largeTitle.bold())
-                        .foregroundStyle(.primary)
-                    Text(tab.placeholderDescription)
-                        .font(.body)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-
-                PocketMonkCard {
-                    PocketMonkListRow(
-                        title: "Coming in a later phase",
-                        detail: "This space is ready for the next part of your practice.",
-                        systemImage: tab.systemImage
-                    )
-                }
-            }
-            .padding(PocketMonkSpacing.large)
-            .frame(maxWidth: 640, alignment: .leading)
-            .frame(maxWidth: .infinity, alignment: .top)
-        }
-        .background(PocketMonkColors.canvas.color(for: colorScheme))
-        .navigationTitle(tab.title)
-        .navigationBarTitleDisplayMode(.inline)
     }
 }
 
