@@ -3,23 +3,31 @@ import Foundation
 import OSLog
 import SwiftUI
 
+/// What the report extension received from iOS, and the snapshot built from it.
+struct ScreenTimeReportResult: Sendable {
+    let snapshot: DashboardSnapshot?
+    let activityCount: Int
+    let segmentCount: Int
+    let totalMinutes: Int
+}
+
 /// One report for all of Home's cards, so iOS reads the week's usage once.
 struct ScreenTimeDashboardReport: DeviceActivityReportScene {
     let context: DeviceActivityReport.Context = .screenTimeDashboard
-    let content: (DashboardSnapshot?) -> ScreenTimeDashboardReportView
+    let content: (ScreenTimeReportResult) -> ScreenTimeDashboardReportView
 
-    func makeConfiguration(representing data: DeviceActivityResults<DeviceActivityData>) async -> DashboardSnapshot? {
-        await ScreenTimeSnapshotLoader.snapshot(from: data)
+    func makeConfiguration(representing data: DeviceActivityResults<DeviceActivityData>) async -> ScreenTimeReportResult {
+        await ScreenTimeSnapshotLoader.result(from: data)
     }
 }
 
 enum ScreenTimeSnapshotLoader {
     private static let logger = Logger(subsystem: "mic.Pocket-Monk", category: "screen-time-report")
 
-    static func snapshot(
+    static func result(
         from data: DeviceActivityResults<DeviceActivityData>,
         now: Date = .now
-    ) async -> DashboardSnapshot? {
+    ) async -> ScreenTimeReportResult {
         var segments: [(start: Date, minutes: Int)] = []
         var activityCount = 0
         for await activity in data {
@@ -28,15 +36,20 @@ enum ScreenTimeSnapshotLoader {
                 segments.append((segment.dateInterval.start, Int(segment.totalActivityDuration / 60)))
             }
         }
+        let totalMinutes = segments.reduce(0) { $0 + $1.minutes }
+        logger.info("Screen-time report: \(activityCount, privacy: .public) activities, \(segments.count, privacy: .public) segments, \(totalMinutes, privacy: .public) minutes")
 
-        let history = ScreenTimeHistory(segments: segments)
-        // No usage at all means iOS hasn't delivered data yet, not a perfectly calm day.
-        guard history.hasUsage else {
-            logger.notice("No screen-time data in the report yet (\(activityCount, privacy: .public) activities, \(segments.count, privacy: .public) segments)")
-            return nil
-        }
+        return ScreenTimeReportResult(
+            snapshot: snapshot(from: ScreenTimeHistory(segments: segments), now: now),
+            activityCount: activityCount,
+            segmentCount: segments.count,
+            totalMinutes: totalMinutes
+        )
+    }
 
-        logger.info("Screen-time report: \(activityCount, privacy: .public) activities, \(segments.count, privacy: .public) segments")
+    private static func snapshot(from history: ScreenTimeHistory, now: Date) -> DashboardSnapshot? {
+        // No usage at all means iOS hasn't delivered data, not a perfectly calm day.
+        guard history.hasUsage else { return nil }
         do {
             return try DashboardSnapshotBuilder().makeSnapshot(
                 from: history.dashboardData(monk: Monk(name: Monk.defaultName), now: now),

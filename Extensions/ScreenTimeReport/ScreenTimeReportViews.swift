@@ -1,16 +1,16 @@
 import SwiftUI
 
 struct ScreenTimeDashboardReportView: View {
-    let snapshot: DashboardSnapshot?
+    let result: ScreenTimeReportResult
 
     var body: some View {
         VStack(alignment: .leading, spacing: PocketMonkSpacing.large) {
-            if let snapshot {
+            if let snapshot = result.snapshot {
                 MonkMoodCard(snapshot: snapshot)
                 DailySummaryCard(snapshot: snapshot)
                 ScreenTimeTrendCard(snapshot: snapshot)
             } else {
-                ScreenTimeUnavailableCard()
+                ScreenTimeUnavailableCard(result: result)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -18,6 +18,8 @@ struct ScreenTimeDashboardReportView: View {
 }
 
 private struct ScreenTimeUnavailableCard: View {
+    let result: ScreenTimeReportResult
+
     var body: some View {
         PocketMonkCard {
             VStack(alignment: .leading, spacing: PocketMonkSpacing.small) {
@@ -26,12 +28,20 @@ private struct ScreenTimeUnavailableCard: View {
                 Text("Make sure Screen Time is turned on in iPhone Settings → Screen Time. iOS can take a little while to share new usage.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
+                #if DEBUG
+                // Shows what iOS actually delivered, to tell "no data shared" apart from a parsing problem.
+                Text("Debug: \(result.activityCount) activities · \(result.segmentCount) segments · \(result.totalMinutes) min")
+                    .font(.caption.monospaced())
+                    .foregroundStyle(.secondary)
+                #endif
             }
         }
     }
 }
 
 #Preview("Unavailable") {
-    ScreenTimeDashboardReportView(snapshot: nil)
-        .padding()
+    ScreenTimeDashboardReportView(
+        result: ScreenTimeReportResult(snapshot: nil, activityCount: 0, segmentCount: 0, totalMinutes: 0)
+    )
+    .padding()
 }

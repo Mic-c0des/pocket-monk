@@ -9,8 +9,8 @@ import SwiftUI
 @main
 struct ScreenTimeReportExtension: DeviceActivityReportExtension {
     var body: some DeviceActivityReportScene {
-        ScreenTimeDashboardReport { snapshot in
-            ScreenTimeDashboardReportView(snapshot: snapshot)
+        ScreenTimeDashboardReport { result in
+            ScreenTimeDashboardReportView(result: result)
         }
     }
 }
