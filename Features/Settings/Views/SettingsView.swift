@@ -29,6 +29,7 @@ struct SettingsView: View {
 
                 ScreenTimeTrackingSection(viewModel: trackingViewModel)
                 LockScreenSettingsSection(state: dashboardViewModel.state)
+                MonkSettingsSection()
             }
             .padding(PocketMonkSpacing.large)
             .frame(maxWidth: 640, alignment: .leading)
@@ -36,6 +37,12 @@ struct SettingsView: View {
         }
         .background(PocketMonkColors.canvas.color(for: colorScheme))
         .navigationTitle("Settings")
+        .navigationDestination(for: SettingsRoute.self) { route in
+            switch route {
+            case .moodGallery:
+                MonkMoodGalleryView()
+            }
+        }
         .familyActivityPicker(
             isPresented: $trackingViewModel.isPickerPresented,
             selection: $trackingViewModel.selection
@@ -57,6 +64,35 @@ struct SettingsView: View {
     private func reloadSummary() {
         Task {
             await dashboardViewModel.loadDashboard()
+        }
+    }
+}
+
+private enum SettingsRoute: Hashable {
+    case moodGallery
+}
+
+private struct MonkSettingsSection: View {
+    var body: some View {
+        PocketMonkCard {
+            VStack(alignment: .leading, spacing: PocketMonkSpacing.medium) {
+                PocketMonkSectionLabel(title: "Your monk")
+                NavigationLink(value: SettingsRoute.moodGallery) {
+                    HStack {
+                        PocketMonkListRow(
+                            title: "Monk moods",
+                            detail: "See every mood and the zen scores behind it.",
+                            systemImage: "sparkles"
+                        )
+                        Image(systemName: "chevron.right")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(.tertiary)
+                            .accessibilityHidden(true)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
         }
     }
 }

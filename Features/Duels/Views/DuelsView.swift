@@ -78,6 +78,13 @@ struct DuelsView: View {
             viewModel.load(using: modelContext)
             await dashboardViewModel.loadDashboard()
         }
+        .navigationDestination(for: DuelDetailRoute.self) { route in
+            if let duel = viewModel.duel(id: route.duelID) {
+                DuelDetailView(duel: duel, pointBalance: viewModel.pointBalance)
+            } else {
+                ContentUnavailableView("Duel not found", systemImage: "figure.martial.arts")
+            }
+        }
         .sheet(item: $presentation) { presentation in
             switch presentation {
             case .challenge:
@@ -242,13 +249,14 @@ struct DuelsView: View {
                         finishedDuelCard(duel)
                     }
                     ForEach(viewModel.declinedDuels) { duel in
-                        PocketMonkCard {
-                            PocketMonkListRow(
+                        NavigationLink(value: DuelDetailRoute(duelID: duel.id)) {
+                            PastDuelRow(
                                 title: "@\(duel.opponentUsername)",
                                 detail: "\(duel.status.title) · \(DuelStake.title(for: duel.stakePoints) ?? "Unknown stake")",
                                 systemImage: duel.status.systemImage
                             )
                         }
+                        .buttonStyle(.plain)
                     }
                 }
             } else if viewModel.pendingDuels.isEmpty && viewModel.activeDuels.isEmpty {
@@ -266,16 +274,12 @@ struct DuelsView: View {
     @ViewBuilder
     private func finishedDuelCard(_ duel: DuelRecord) -> some View {
         if duel.winner != nil {
-            Button {
-                presentation = .result(duel)
-            } label: {
-                PocketMonkCard {
-                    PocketMonkListRow(
-                        title: duel.winner?.title ?? "Duel result",
-                        detail: "@\(duel.opponentUsername) · \(DuelStake.title(for: duel.stakePoints) ?? "Unknown stake")",
-                        systemImage: duel.winner?.systemImage ?? "checkmark.circle"
-                    )
-                }
+            NavigationLink(value: DuelDetailRoute(duelID: duel.id)) {
+                PastDuelRow(
+                    title: duel.winner?.title ?? "Duel result",
+                    detail: "@\(duel.opponentUsername) · \(DuelStake.title(for: duel.stakePoints) ?? "Unknown stake")",
+                    systemImage: duel.winner?.systemImage ?? "checkmark.circle"
+                )
             }
             .buttonStyle(.plain)
         } else {
@@ -337,6 +341,26 @@ private enum DuelsPresentation: Identifiable {
         case let .result(duel):
             "result-\(duel.id.uuidString)"
         }
+    }
+}
+
+/// A past duel in the list; tapping it opens `DuelDetailView`.
+private struct PastDuelRow: View {
+    let title: String
+    let detail: String
+    let systemImage: String
+
+    var body: some View {
+        PocketMonkCard {
+            HStack {
+                PocketMonkListRow(title: title, detail: detail, systemImage: systemImage)
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+                    .accessibilityHidden(true)
+            }
+        }
+        .contentShape(Rectangle())
     }
 }
 

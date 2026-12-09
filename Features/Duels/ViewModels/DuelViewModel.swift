@@ -39,6 +39,10 @@ final class DuelViewModel: ObservableObject {
         duels.filter { $0.status == .declined }
     }
 
+    func duel(id: UUID) -> DuelRecord? {
+        duels.first { $0.id == id }
+    }
+
     func load(using modelContext: ModelContext) {
         if service == nil {
             service = LocalDuelService(modelContext: modelContext)

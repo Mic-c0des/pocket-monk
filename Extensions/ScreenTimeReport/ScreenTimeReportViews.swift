@@ -23,7 +23,7 @@ private struct ScreenTimeUnavailableCard: View {
             VStack(alignment: .leading, spacing: PocketMonkSpacing.small) {
                 Label("Screen time isn’t available yet", systemImage: "hourglass")
                     .font(.headline)
-                Text("iOS can take a little while to share usage after you allow Screen Time access. Check back soon.")
+                Text("Make sure Screen Time is turned on in iPhone Settings → Screen Time. iOS can take a little while to share new usage.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }

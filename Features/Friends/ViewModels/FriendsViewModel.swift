@@ -68,7 +68,7 @@ final class FriendsViewModel: ObservableObject {
         perform(event: .friendRequestSent) { service in
             let friend = try service.addByUsername(username, now: .now)
             return String(
-                localized: "Request sent to @\(friend.username). This is a local demo request."
+                localized: "Request sent to @\(friend.username)."
             )
         }
     }

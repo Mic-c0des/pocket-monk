@@ -21,7 +21,9 @@ enum ScreenTimeSnapshotLoader {
         now: Date = .now
     ) async -> DashboardSnapshot? {
         var segments: [(start: Date, minutes: Int)] = []
+        var activityCount = 0
         for await activity in data {
+            activityCount += 1
             for await segment in activity.activitySegments {
                 segments.append((segment.dateInterval.start, Int(segment.totalActivityDuration / 60)))
             }
@@ -30,10 +32,11 @@ enum ScreenTimeSnapshotLoader {
         let history = ScreenTimeHistory(segments: segments)
         // No usage at all means iOS hasn't delivered data yet, not a perfectly calm day.
         guard history.hasUsage else {
-            logger.notice("No screen-time data in the report yet (\(segments.count, privacy: .public) segments)")
+            logger.notice("No screen-time data in the report yet (\(activityCount, privacy: .public) activities, \(segments.count, privacy: .public) segments)")
             return nil
         }
 
+        logger.info("Screen-time report: \(activityCount, privacy: .public) activities, \(segments.count, privacy: .public) segments")
         do {
             return try DashboardSnapshotBuilder().makeSnapshot(
                 from: history.dashboardData(monk: Monk(name: Monk.defaultName), now: now),
