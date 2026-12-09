@@ -71,4 +71,10 @@ struct ScreenTimeHistoryTests {
         #expect(data.baselineAverageMinutes == 240)
         #expect(data.lastUpdatedAt == day(8))
     }
+
+    @Test func hasUsageOnlyWhenSomeDayHasMinutes() {
+        #expect(!ScreenTimeHistory(segments: [], calendar: calendar).hasUsage)
+        #expect(!ScreenTimeHistory(segments: [(day(8), 0)], calendar: calendar).hasUsage)
+        #expect(ScreenTimeHistory(segments: [(day(8), 1)], calendar: calendar).hasUsage)
+    }
 }

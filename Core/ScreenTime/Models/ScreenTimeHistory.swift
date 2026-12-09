@@ -17,6 +17,11 @@ struct ScreenTimeHistory: Equatable, Sendable {
         self.calendar = calendar
     }
 
+    /// Whether any day has recorded usage.
+    var hasUsage: Bool {
+        minutesByDay.values.contains { $0 > 0 }
+    }
+
     func minutes(on date: Date) -> Int {
         minutesByDay[calendar.startOfDay(for: date)] ?? 0
     }

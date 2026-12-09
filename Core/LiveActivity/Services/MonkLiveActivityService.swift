@@ -48,7 +48,9 @@ final class MonkLiveActivityService: MonkLiveActivityServicing {
     func updateIfNeeded(snapshot: DashboardSnapshot) async {
         guard let activity = Activity<MonkActivityAttributes>.activities.first,
               LiveActivityUpdateCadence.shouldUpdate(
-                  lastUpdatedAt: activity.content.state.updatedAt,
+                  current: activity.content.state,
+                  zenScore: snapshot.zenScore,
+                  mood: snapshot.mood.title,
                   now: .now
               )
         else {

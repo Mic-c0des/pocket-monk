@@ -3,27 +3,10 @@ import Foundation
 import OSLog
 import SwiftUI
 
-struct MonkMoodReport: DeviceActivityReportScene {
-    let context: DeviceActivityReport.Context = .monkMood
-    let content: (DashboardSnapshot?) -> MonkMoodReportView
-
-    func makeConfiguration(representing data: DeviceActivityResults<DeviceActivityData>) async -> DashboardSnapshot? {
-        await ScreenTimeSnapshotLoader.snapshot(from: data)
-    }
-}
-
-struct DailySummaryReport: DeviceActivityReportScene {
-    let context: DeviceActivityReport.Context = .dailySummary
-    let content: (DashboardSnapshot?) -> DailySummaryReportView
-
-    func makeConfiguration(representing data: DeviceActivityResults<DeviceActivityData>) async -> DashboardSnapshot? {
-        await ScreenTimeSnapshotLoader.snapshot(from: data)
-    }
-}
-
-struct ScreenTimeTrendReport: DeviceActivityReportScene {
-    let context: DeviceActivityReport.Context = .screenTimeTrend
-    let content: (DashboardSnapshot?) -> ScreenTimeTrendReportView
+/// One report for all of Home's cards, so iOS reads the week's usage once.
+struct ScreenTimeDashboardReport: DeviceActivityReportScene {
+    let context: DeviceActivityReport.Context = .screenTimeDashboard
+    let content: (DashboardSnapshot?) -> ScreenTimeDashboardReportView
 
     func makeConfiguration(representing data: DeviceActivityResults<DeviceActivityData>) async -> DashboardSnapshot? {
         await ScreenTimeSnapshotLoader.snapshot(from: data)
@@ -45,6 +28,12 @@ enum ScreenTimeSnapshotLoader {
         }
 
         let history = ScreenTimeHistory(segments: segments)
+        // No usage at all means iOS hasn't delivered data yet, not a perfectly calm day.
+        guard history.hasUsage else {
+            logger.notice("No screen-time data in the report yet (\(segments.count, privacy: .public) segments)")
+            return nil
+        }
+
         do {
             return try DashboardSnapshotBuilder().makeSnapshot(
                 from: history.dashboardData(monk: Monk(name: Monk.defaultName), now: now),

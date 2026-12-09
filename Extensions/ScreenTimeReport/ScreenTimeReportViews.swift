@@ -1,52 +1,37 @@
 import SwiftUI
 
-struct MonkMoodReportView: View {
+struct ScreenTimeDashboardReportView: View {
     let snapshot: DashboardSnapshot?
 
     var body: some View {
-        if let snapshot {
-            MonkMoodCard(snapshot: snapshot)
-        } else {
-            ScreenTimeUnavailableCard()
+        VStack(alignment: .leading, spacing: PocketMonkSpacing.large) {
+            if let snapshot {
+                MonkMoodCard(snapshot: snapshot)
+                DailySummaryCard(snapshot: snapshot)
+                ScreenTimeTrendCard(snapshot: snapshot)
+            } else {
+                ScreenTimeUnavailableCard()
+            }
         }
-    }
-}
-
-struct DailySummaryReportView: View {
-    let snapshot: DashboardSnapshot?
-
-    var body: some View {
-        if let snapshot {
-            DailySummaryCard(snapshot: snapshot)
-        } else {
-            ScreenTimeUnavailableCard()
-        }
-    }
-}
-
-struct ScreenTimeTrendReportView: View {
-    let snapshot: DashboardSnapshot?
-
-    var body: some View {
-        if let snapshot {
-            ScreenTimeTrendCard(snapshot: snapshot)
-        } else {
-            ScreenTimeUnavailableCard()
-        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
 }
 
 private struct ScreenTimeUnavailableCard: View {
     var body: some View {
         PocketMonkCard {
-            Label("Screen-time details aren’t available yet.", systemImage: "hourglass")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: PocketMonkSpacing.small) {
+                Label("Screen time isn’t available yet", systemImage: "hourglass")
+                    .font(.headline)
+                Text("iOS can take a little while to share usage after you allow Screen Time access. Check back soon.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
         }
     }
 }
 
 #Preview("Unavailable") {
-    MonkMoodReportView(snapshot: nil)
+    ScreenTimeDashboardReportView(snapshot: nil)
         .padding()
 }

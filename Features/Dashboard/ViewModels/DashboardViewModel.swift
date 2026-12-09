@@ -10,7 +10,7 @@ final class DashboardViewModel: ObservableObject {
     private let analytics: any AnalyticsTracking
 
     init(
-        dataProvider: any DashboardDataProviding = SampleDashboardDataService(),
+        dataProvider: any DashboardDataProviding = TrackedScreenTimeDataService(),
         snapshotBuilder: DashboardSnapshotBuilder = DashboardSnapshotBuilder(),
         analytics: any AnalyticsTracking = LocalAnalyticsTracker()
     ) {

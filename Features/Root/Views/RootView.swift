@@ -43,6 +43,8 @@ struct RootView: View {
 }
 
 private struct RootTabView: View {
+    @Environment(\.scenePhase) private var scenePhase
+    @StateObject private var liveActivitySync = LiveActivitySyncViewModel()
     @State private var selectedTab: AppTab = .dashboard
     @State private var incomingInviteURL: URL?
     private let analytics = LocalAnalyticsTracker()
@@ -76,6 +78,10 @@ private struct RootTabView: View {
         }
         .onChange(of: selectedTab, initial: true) { _, tab in
             analytics.track(tab.analyticsEvent)
+        }
+        .task(id: scenePhase) {
+            guard scenePhase == .active else { return }
+            await liveActivitySync.syncWithLatestScreenTime()
         }
     }
 }

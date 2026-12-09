@@ -9,14 +9,8 @@ import SwiftUI
 @main
 struct ScreenTimeReportExtension: DeviceActivityReportExtension {
     var body: some DeviceActivityReportScene {
-        MonkMoodReport { snapshot in
-            MonkMoodReportView(snapshot: snapshot)
-        }
-        DailySummaryReport { snapshot in
-            DailySummaryReportView(snapshot: snapshot)
-        }
-        ScreenTimeTrendReport { snapshot in
-            ScreenTimeTrendReportView(snapshot: snapshot)
+        ScreenTimeDashboardReport { snapshot in
+            ScreenTimeDashboardReportView(snapshot: snapshot)
         }
     }
 }
