@@ -1,140 +1,126 @@
 import Combine
 import Foundation
-import SwiftData
 
 @MainActor
 final class FriendsViewModel: ObservableObject {
-    @Published private(set) var friendRecords: [FriendRecord] = []
-    @Published private(set) var inviteURL: URL?
-    @Published private(set) var errorMessage: String?
-    @Published private(set) var loadErrorMessage: String?
-    @Published private(set) var confirmationMessage: String?
-    @Published private(set) var hasLoaded = false
+    @Published private(set) var state: FriendsViewState = .loading
+    @Published private(set) var inviteLink: URL?
+    @Published private(set) var processingProfileIDs: Set<UUID> = []
+    @Published private(set) var isAddingFriend = false
+    @Published private(set) var addFriendErrorMessage: String?
+    @Published private(set) var actionErrorMessage: String?
 
-    private var service: (any FriendServicing)?
-    private let analytics: any AnalyticsTracking
+    private let service: any FriendsServicing
 
-    init(
-        service: (any FriendServicing)? = nil,
-        analytics: any AnalyticsTracking = LocalAnalyticsTracker()
-    ) {
+    init(service: any FriendsServicing = LocalFriendsService()) {
         self.service = service
-        self.analytics = analytics
     }
 
-    var friends: [FriendRecord] {
-        friendRecords.filter { $0.status == .friends }
+    var graph: FriendGraph? {
+        if case let .loaded(graph) = state { graph } else { nil }
     }
 
-    var incomingRequests: [FriendRecord] {
-        friendRecords.filter { $0.status == .pendingIncoming }
+    func isProcessing(_ profileID: UUID) -> Bool {
+        processingProfileIDs.contains(profileID)
     }
 
-    var outgoingRequests: [FriendRecord] {
-        friendRecords.filter { $0.status == .pendingOutgoing }
-    }
-
-    func load(using modelContext: ModelContext) {
-        if service == nil {
-            service = LocalFriendService(modelContext: modelContext)
+    func load() async {
+        // Refreshing keeps the current list on screen instead of flashing a spinner.
+        let hasLoaded = graph != nil
+        if !hasLoaded {
+            state = .loading
         }
-        load()
-    }
 
-    func load() {
-        errorMessage = nil
-        loadErrorMessage = nil
-        guard let service else {
-            let message = FriendServiceError.serviceNotReady.localizedDescription
-            errorMessage = message
-            loadErrorMessage = message
-            hasLoaded = true
-            return
-        }
         do {
-            friendRecords = try service.loadFriends()
-            inviteURL = try service.createInviteLink(now: .now)
-            hasLoaded = true
+            try Task.checkCancellation()
+            let friendships = try await service.loadFriendships()
+            try Task.checkCancellation()
+            state = .loaded(FriendGraph(friendships: friendships))
+        } catch is CancellationError {
+            return
         } catch {
-            errorMessage = error.localizedDescription
-            loadErrorMessage = error.localizedDescription
-            analytics.track(.friendsStoreLoadFailed)
-            hasLoaded = true
+            if hasLoaded {
+                actionErrorMessage = error.localizedDescription
+            } else {
+                state = .failed(error.localizedDescription)
+            }
+        }
+
+        if inviteLink == nil {
+            inviteLink = try? await service.inviteLink()
         }
     }
 
-    @discardableResult
-    func addByUsername(_ username: String) -> Bool {
-        perform(event: .friendRequestSent) { service in
-            let friend = try service.addByUsername(username, now: .now)
-            return String(
-                localized: "Request sent to @\(friend.username)."
-            )
-        }
-    }
+    /// Returns true when the friend was added or a request was sent.
+    func addFriend(_ input: String, method: AddFriendMethod) async -> Bool {
+        guard !isAddingFriend else { return false }
 
-    @discardableResult
-    func addByInviteLink(_ url: URL) -> Bool {
-        perform(event: .friendRequestSent) { service in
-            let friend = try service.addByInviteLink(url, now: .now)
-            return String(
-                localized: "Invite accepted. A local request to @\(friend.username) was added."
-            )
-        }
-    }
+        isAddingFriend = true
+        addFriendErrorMessage = nil
+        defer { isAddingFriend = false }
 
-    @discardableResult
-    func addByInviteLink(_ text: String) -> Bool {
-        guard let url = URL(string: text.trimmingCharacters(in: .whitespacesAndNewlines)) else {
-            errorMessage = FriendServiceError.invalidInviteLink.localizedDescription
-            confirmationMessage = nil
+        do {
+            let friendships: [Friendship]
+            switch method {
+            case .username:
+                friendships = try await service.sendRequest(toUsername: input)
+            case .inviteLink:
+                friendships = try await service.connect(usingInvite: FriendInviteLink.parse(input))
+            }
+            state = .loaded(FriendGraph(friendships: friendships))
+            return true
+        } catch {
+            addFriendErrorMessage = error.localizedDescription
             return false
         }
-        return addByInviteLink(url)
     }
 
-    @discardableResult
-    func createDemoIncomingRequest() -> Bool {
-        perform(event: .friendRequestReceived) { service in
-            let request = try service.createDemoIncomingRequest(now: .now)
-            return String(localized: "@\(request.username) sent a demo request.")
+    func clearAddFriendError() {
+        addFriendErrorMessage = nil
+    }
+
+    func dismissActionError() {
+        actionErrorMessage = nil
+    }
+
+    func acceptRequest(from profileID: UUID) async {
+        await perform(on: profileID) {
+            try await self.service.acceptRequest(from: profileID)
         }
     }
 
-    @discardableResult
-    func acceptRequest(id: UUID) -> Bool {
-        perform(event: .friendRequestAccepted) { service in
-            try service.acceptIncomingRequest(id: id, now: .now)
-            return String(localized: "You’re now friends.")
+    func declineRequest(from profileID: UUID) async {
+        await perform(on: profileID) {
+            try await self.service.declineRequest(from: profileID)
         }
     }
 
-    @discardableResult
-    func declineRequest(id: UUID) -> Bool {
-        perform(event: .friendRequestDeclined) { service in
-            try service.declineIncomingRequest(id: id, now: .now)
-            return String(localized: "Request declined.")
+    func cancelRequest(to profileID: UUID) async {
+        await perform(on: profileID) {
+            try await self.service.cancelRequest(to: profileID)
+        }
+    }
+
+    func removeFriend(_ profileID: UUID) async {
+        await perform(on: profileID) {
+            try await self.service.removeFriend(profileID)
         }
     }
 
     private func perform(
-        event: AnalyticsEvent,
-        _ action: (any FriendServicing) throws -> String
-    ) -> Bool {
-        errorMessage = nil
-        confirmationMessage = nil
-        guard let service else {
-            errorMessage = FriendServiceError.serviceNotReady.localizedDescription
-            return false
-        }
+        on profileID: UUID,
+        _ operation: () async throws -> [Friendship]
+    ) async {
+        guard !processingProfileIDs.contains(profileID) else { return }
+
+        processingProfileIDs.insert(profileID)
+        actionErrorMessage = nil
+        defer { processingProfileIDs.remove(profileID) }
+
         do {
-            confirmationMessage = try action(service)
-            analytics.track(event)
-            friendRecords = try service.loadFriends()
-            return true
+            state = .loaded(FriendGraph(friendships: try await operation()))
         } catch {
-            errorMessage = error.localizedDescription
-            return false
+            actionErrorMessage = error.localizedDescription
         }
     }
 }

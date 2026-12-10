@@ -53,17 +53,13 @@ private struct RootTabView: View {
         TabView(selection: $selectedTab) {
             ForEach(AppTab.allCases) { tab in
                 NavigationStack {
-                    if tab == .dashboard {
+                    switch tab {
+                    case .dashboard:
                         DashboardView()
-                    } else if tab == .friends {
-                        FriendsView(
-                            incomingInviteURL: incomingInviteURL,
-                            onInviteHandled: { incomingInviteURL = nil }
-                        )
-                    } else if tab == .duels {
-                        DuelsView(onFindFriends: { selectedTab = .friends })
-                    } else {
-                        SettingsView()
+                    case .friends:
+                        FriendsView()
+                    case .duels, .settings:
+                        FeaturePlaceholderView(tab: tab)
                     }
                 }
                 .tabItem {
