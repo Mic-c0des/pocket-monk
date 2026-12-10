@@ -1,4 +1,5 @@
 import SwiftUI
+import SwiftData
 
 struct RootView: View {
     @Environment(\.scenePhase) private var scenePhase
@@ -42,7 +43,11 @@ struct RootView: View {
 }
 
 private struct RootTabView: View {
+    @Environment(\.scenePhase) private var scenePhase
+    @StateObject private var liveActivitySync = LiveActivitySyncViewModel()
     @State private var selectedTab: AppTab = .dashboard
+    @State private var incomingInviteURL: URL?
+    private let analytics = LocalAnalyticsTracker()
 
     var body: some View {
         TabView(selection: $selectedTab) {
@@ -62,45 +67,18 @@ private struct RootTabView: View {
                 }
                 .tag(tab)
             }
-        }
-    }
-}
-
-private struct FeaturePlaceholderView: View {
-    @Environment(\.colorScheme) private var colorScheme
-
-    let tab: AppTab
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: PocketMonkSpacing.large) {
-                PocketMonkStatusPill(title: "Foundation", color: PocketMonkColors.jade)
-
-                VStack(alignment: .leading, spacing: PocketMonkSpacing.small) {
-                    Text(tab.sectionTitle)
-                        .font(.largeTitle.bold())
-                        .foregroundStyle(.primary)
-                    Text(tab.placeholderDescription)
-                        .font(.body)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-
-                PocketMonkCard {
-                    PocketMonkListRow(
-                        title: "Coming in a later phase",
-                        detail: "This space is ready for the next part of your practice.",
-                        systemImage: tab.systemImage
-                    )
-                }
+            .onOpenURL { url in
+                incomingInviteURL = url
+                selectedTab = .friends
             }
-            .padding(PocketMonkSpacing.large)
-            .frame(maxWidth: 640, alignment: .leading)
-            .frame(maxWidth: .infinity, alignment: .top)
         }
-        .background(PocketMonkColors.canvas.color(for: colorScheme))
-        .navigationTitle(tab.title)
-        .navigationBarTitleDisplayMode(.inline)
+        .onChange(of: selectedTab, initial: true) { _, tab in
+            analytics.track(tab.analyticsEvent)
+        }
+        .task(id: scenePhase) {
+            guard scenePhase == .active else { return }
+            await liveActivitySync.syncWithLatestScreenTime()
+        }
     }
 }
 
@@ -130,6 +108,7 @@ private struct AppFlowPlaceholderView: View {
 
 #Preview("Root tabs") {
     RootView(initialState: .ready)
+        .modelContainer(for: [FriendRecord.self, DuelRecord.self, DuelPointAccount.self])
 }
 
 #Preview("Onboarding shell") {

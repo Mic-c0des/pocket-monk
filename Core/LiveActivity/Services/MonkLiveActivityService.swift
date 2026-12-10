@@ -48,7 +48,9 @@ final class MonkLiveActivityService: MonkLiveActivityServicing {
     func updateIfNeeded(snapshot: DashboardSnapshot) async {
         guard let activity = Activity<MonkActivityAttributes>.activities.first,
               LiveActivityUpdateCadence.shouldUpdate(
-                  lastUpdatedAt: activity.content.state.updatedAt,
+                  current: activity.content.state,
+                  zenScore: snapshot.zenScore,
+                  mood: snapshot.mood.title,
                   now: .now
               )
         else {
@@ -89,9 +91,9 @@ enum MonkLiveActivityError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .unavailable:
-            "Live Activities are turned off for Pocket Monk."
+            String(localized: "Live Activities are turned off for Pocket Monk.")
         case .alreadyActive:
-            "A monk Live Activity is already active."
+            String(localized: "A monk Live Activity is already active.")
         }
     }
 }

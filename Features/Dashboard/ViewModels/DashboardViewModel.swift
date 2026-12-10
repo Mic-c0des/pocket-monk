@@ -6,14 +6,17 @@ final class DashboardViewModel: ObservableObject {
     @Published private(set) var state: DashboardViewState = .loading
 
     private let dataProvider: any DashboardDataProviding
-    private let scoreCalculator: ZenScoreCalculator
+    private let snapshotBuilder: DashboardSnapshotBuilder
+    private let analytics: any AnalyticsTracking
 
     init(
-        dataProvider: any DashboardDataProviding = SampleDashboardDataService(),
-        scoreCalculator: ZenScoreCalculator = ZenScoreCalculator()
+        dataProvider: any DashboardDataProviding = TrackedScreenTimeDataService(),
+        snapshotBuilder: DashboardSnapshotBuilder = DashboardSnapshotBuilder(),
+        analytics: any AnalyticsTracking = LocalAnalyticsTracker()
     ) {
         self.dataProvider = dataProvider
-        self.scoreCalculator = scoreCalculator
+        self.snapshotBuilder = snapshotBuilder
+        self.analytics = analytics
     }
 
     func loadDashboard() async {
@@ -27,31 +30,11 @@ final class DashboardViewModel: ObservableObject {
             }
             try Task.checkCancellation()
 
-            guard data.recentDays.allSatisfy({ $0.minutes >= 0 }) else {
-                throw ZenScoreError.negativeScreenTime
-            }
-
-            let score = try scoreCalculator.calculate(
-                screenTimeMinutes: data.todayScreenTimeMinutes,
-                baselineMinutes: data.baselineAverageMinutes
-            )
-            state = .loaded(
-                DashboardSnapshot(
-                    monk: data.monk,
-                    mood: MonkMood.from(zenScore: score),
-                    zenScore: score,
-                    todayScreenTimeMinutes: data.todayScreenTimeMinutes,
-                    baselineAverageMinutes: data.baselineAverageMinutes,
-                    recentDays: data.recentDays,
-                    isStale: DashboardFreshness.isStale(
-                        lastUpdatedAt: data.lastUpdatedAt,
-                        now: .now
-                    )
-                )
-            )
+            state = .loaded(try snapshotBuilder.makeSnapshot(from: data))
         } catch is CancellationError {
             return
         } catch {
+            analytics.track(.dashboardLoadFailed)
             state = .failed(error.localizedDescription)
         }
     }

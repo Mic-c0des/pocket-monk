@@ -8,37 +8,38 @@ enum MonkMood: String, CaseIterable, Codable, Sendable {
     case distressed
 
     static func from(zenScore: Int) -> MonkMood {
-        switch min(max(zenScore, 0), 100) {
-        case 85...:
-            .superZen
-        case 70..<85:
-            .calm
-        case 45..<70:
-            .neutral
-        case 25..<45:
-            .agitated
-        default:
-            .distressed
+        let clampedScore = min(max(zenScore, 0), 100)
+        return allCases.first { $0.scoreRange.contains(clampedScore) } ?? .distressed
+    }
+
+    /// The zen scores that produce this mood. Together the moods cover 0–100 without overlap.
+    var scoreRange: ClosedRange<Int> {
+        switch self {
+        case .superZen: 85...100
+        case .calm: 70...84
+        case .neutral: 45...69
+        case .agitated: 25...44
+        case .distressed: 0...24
         }
     }
 
     var title: String {
         switch self {
-        case .superZen: "Super zen"
-        case .calm: "Calm"
-        case .neutral: "Finding balance"
-        case .agitated: "A little restless"
-        case .distressed: "Needs a breather"
+        case .superZen: String(localized: "Super zen")
+        case .calm: String(localized: "Calm")
+        case .neutral: String(localized: "Finding balance")
+        case .agitated: String(localized: "A little restless")
+        case .distressed: String(localized: "Needs a breather")
         }
     }
 
     var message: String {
         switch self {
-        case .superZen: "Your monk is feeling wonderfully balanced."
-        case .calm: "A gentler day is helping your monk settle in."
-        case .neutral: "Your monk is holding steady today."
-        case .agitated: "More screen time than usual is making your monk restless."
-        case .distressed: "Your monk could use a quieter moment away from the screen."
+        case .superZen: String(localized: "Your monk is feeling wonderfully balanced.")
+        case .calm: String(localized: "A gentler day is helping your monk settle in.")
+        case .neutral: String(localized: "Your monk is holding steady today.")
+        case .agitated: String(localized: "More screen time than usual is making your monk restless.")
+        case .distressed: String(localized: "Your monk could use a quieter moment away from the screen.")
         }
     }
 

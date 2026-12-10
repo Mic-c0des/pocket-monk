@@ -13,7 +13,7 @@ struct SampleDashboardDataService: DashboardDataProviding {
         }
 
         return DashboardData(
-            monk: Monk(name: "Milo"),
+            monk: Monk(name: Monk.defaultName),
             todayScreenTimeMinutes: minutesByDay[minutesByDay.count - 1],
             baselineAverageMinutes: 240,
             recentDays: recentDays,
@@ -26,6 +26,6 @@ private enum SampleDashboardDataError: LocalizedError {
     case unavailable
 
     var errorDescription: String? {
-        "Sample screen-time history is unavailable."
+        String(localized: "Sample screen-time history is unavailable.")
     }
 }
